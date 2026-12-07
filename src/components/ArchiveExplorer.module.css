@@ -1,0 +1,336 @@
+.panel {
+  --well: #e3e2d8;
+  --rim: #a8b4a9;
+  --motion-state: running;
+  --wheel-diameter: clamp(43rem, 90svh, 62rem);
+  position: relative;
+  min-width: 0;
+  /* Extend across the content gutter to put the axis on the viewport edge. */
+  margin-inline-end: calc(-1rem - max(0px, (100cqw - 1100px) / 2));
+}
+
+.panel[data-paused='true'] {
+  --motion-state: paused;
+}
+
+.controls {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  display: flex;
+  gap: 0.25rem;
+  align-items: center;
+  background: rgb(var(--color-bg-primary) / 0.94);
+  border: 1px solid rgb(var(--color-border-primary));
+  border-radius: 2rem;
+  padding: 0.18rem;
+}
+
+.controls button {
+  padding: 0.35rem 0.65rem;
+  border-radius: 1rem;
+  color: rgb(var(--color-text-secondary));
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.controls button:hover,
+.controls button[aria-pressed='true'] {
+  color: rgb(var(--color-text-primary));
+  background: rgb(var(--color-accent) / 0.12);
+}
+
+.wheel {
+  position: relative;
+  height: var(--wheel-diameter);
+  overflow: clip;
+}
+
+.dial {
+  position: absolute;
+  inset-inline-end: 0;
+  display: block;
+  width: var(--wheel-diameter);
+  height: var(--wheel-diameter);
+  max-width: none;
+  transform: translateX(50%);
+  transition: transform 440ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.panel[data-open='true'] .dial {
+  transform: translateX(64%) scale(0.94);
+}
+
+.outerRing {
+  fill: var(--well);
+  stroke: var(--rim);
+  stroke-width: 1;
+}
+.guideRing {
+  fill: none;
+  stroke: var(--rim);
+  stroke-width: 2;
+  stroke-dasharray: 0.5 4.8;
+}
+.dial [data-tone='jade'] {
+  --hi: #d5e5db;
+  --mid: #a9c7b9;
+  --lo: #799e90;
+}
+.dial [data-tone='sand'] {
+  --hi: #f6e9d1;
+  --mid: #e9cda9;
+  --lo: #cbac8b;
+}
+.dial [data-tone='mist'] {
+  --hi: #e0e9eb;
+  --mid: #bed2d7;
+  --lo: #8daab4;
+}
+.dial [data-tone='hub'] {
+  --hi: #506961;
+  --mid: #314b43;
+  --lo: #223b35;
+}
+.lightStop {
+  stop-color: var(--hi);
+}
+.midStop {
+  stop-color: var(--mid);
+}
+.shadeStop {
+  stop-color: var(--lo);
+}
+.castShadow {
+  filter: drop-shadow(-1.5px 3.5px 2px rgb(35 47 42 / 0.28));
+}
+.rotor {
+  transform-origin: 180px 180px;
+  transform: rotate(var(--wheel-angle, 0deg));
+}
+.sector {
+  cursor: pointer;
+  outline: none;
+}
+.blade {
+  transform-origin: 180px 180px;
+  transition:
+    transform 260ms ease,
+    filter 260ms ease;
+}
+.sidewall {
+  fill: #52675e;
+  stroke: #42544d;
+  stroke-width: 0.5;
+}
+.face {
+  stroke: rgb(255 255 247 / 0.7);
+  stroke-width: 0.65;
+  stroke-linejoin: round;
+}
+.grain {
+  color: #476859;
+  pointer-events: none;
+}
+.sector:is(:hover, :focus-visible, [aria-expanded='true']) .blade {
+  transform: scale(1.014);
+  filter: brightness(1.06);
+}
+.sector:focus-visible .face {
+  stroke: #344d40;
+  stroke-width: 1.6;
+}
+.sectorText {
+  transform-origin: 0 0;
+  transform: rotate(calc(-1 * var(--wheel-angle, 0deg)));
+}
+.sectorText,
+.fixedLabel,
+.centerpiece {
+  pointer-events: none;
+}
+.sectorLabel,
+.sectorCount,
+.hubLabel {
+  text-anchor: middle;
+}
+.sectorLabel {
+  fill: #203930;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.025em;
+}
+.sectorCount {
+  fill: #354c43;
+  font-size: 7px;
+  letter-spacing: 0.09em;
+}
+.hub {
+  stroke: #9ba99a;
+  stroke-width: 1.1;
+  filter: drop-shadow(-2px 3px 2px rgb(23 39 32 / 0.4));
+}
+.hubEdge {
+  fill: none;
+  stroke: rgb(244 232 197 / 0.45);
+  stroke-width: 0.45;
+}
+.pointer {
+  fill: none;
+  stroke: #e6c689;
+  stroke-width: 0.9;
+}
+.hubLabel {
+  fill: #fff7e8;
+  font-size: 9px;
+  letter-spacing: 0.13em;
+  dominant-baseline: central;
+}
+
+.dismiss {
+  align-self: center;
+  margin-inline-start: auto;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: rgb(var(--color-bg-secondary));
+  color: rgb(var(--color-text-secondary));
+  font-size: 1.15rem;
+  cursor: pointer;
+}
+:global([data-theme='dark']) .panel {
+  --well: #2a3733;
+  --rim: #52665d;
+}
+:global([data-theme='dark']) .dial {
+  filter: brightness(0.87);
+}
+
+.resultsPosition {
+  position: absolute;
+  z-index: 1;
+  inset-inline-end: 50cqw;
+  inset-block-start: 50%;
+  width: clamp(19rem, 35cqw, 29rem);
+  transform: translate(50%, -50%);
+}
+
+.results {
+  animation: showResults 280ms ease-out both;
+  padding: 1.05rem;
+  border: 1px solid rgb(var(--color-border-primary));
+  border-radius: 1rem;
+  background: rgb(var(--color-bg-primary));
+  box-shadow:
+    0 12px 32px rgb(37 47 41 / 0.13),
+    0 2px 5px rgb(37 47 41 / 0.07);
+}
+
+@keyframes showResults {
+  from {
+    opacity: 0;
+    transform: translateX(0.85rem);
+  }
+}
+
+.waterfall {
+  max-height: min(50svh, 29rem);
+  overflow-y: auto;
+}
+
+.stack {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.45rem 0.5rem 0.65rem 0.25rem;
+}
+
+.stack li {
+  margin-inline: 0.65rem 0;
+  animation: deal 360ms ease-out both;
+  animation-delay: calc(var(--card-order) * 55ms);
+}
+
+.stack li:nth-child(2n) {
+  margin-inline: 0 0.65rem;
+}
+
+.card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid rgb(var(--color-border-primary));
+  border-radius: 0.8rem;
+  background: rgb(var(--color-bg-primary));
+  box-shadow:
+    0 3px 0 -1px rgb(var(--color-accent) / 0.14),
+    0 6px 0 -2px rgb(var(--color-accent) / 0.08);
+  animation: drift 4s ease-in-out infinite alternate;
+  animation-delay: calc(var(--card-order) * -530ms);
+  animation-play-state: var(--motion-state);
+}
+
+.cardTitle {
+  overflow-wrap: anywhere;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.card:hover,
+.card:focus-visible {
+  border-color: rgb(var(--color-accent) / 0.7);
+}
+
+.waterfall:is(:hover, :focus-within) {
+  --motion-state: paused;
+}
+
+@keyframes deal {
+  from {
+    opacity: 0;
+    transform: translate(1rem, -0.7rem) rotate(-2deg) scale(0.98);
+  }
+}
+
+@keyframes drift {
+  from {
+    transform: translateY(-2px);
+  }
+
+  to {
+    transform: translateY(2px);
+  }
+}
+
+@media (width < 64rem) {
+  .panel {
+    --wheel-diameter: clamp(28rem, 90vw, 43rem);
+  }
+
+  .resultsPosition {
+    width: min(26rem, calc(100cqw - 4rem));
+  }
+
+  .waterfall {
+    max-height: min(46svh, 18rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .motion {
+    display: none;
+  }
+
+  .blade,
+  .dial {
+    transition: none;
+  }
+
+  .results,
+  .stack li,
+  .card {
+    animation: none;
+  }
+}
