@@ -1,9 +1,13 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
-import type { CollectionEntry } from 'astro:content'
 import styles from './ArchiveExplorer.module.css'
 
-type Post = CollectionEntry<'posts'>
+interface Post {
+  id: string
+  title: string
+  date: Date
+  category?: string
+}
 type GroupBy = 'year' | 'category'
 
 const modes = [
@@ -64,8 +68,7 @@ function groupPosts(posts: Post[], mode: GroupBy) {
   const groups = new Map<string, Post[]>()
 
   for (const post of posts) {
-    const label =
-      mode === 'year' ? yearFormat.format(post.data.date) : post.data.category?.trim() || '未分类'
+    const label = mode === 'year' ? yearFormat.format(post.date) : post.category?.trim() || '未分类'
     const group = groups.get(label)
     if (group) group.push(post)
     else groups.set(label, [post])
@@ -77,7 +80,6 @@ function groupPosts(posts: Post[], mode: GroupBy) {
 export function ArchiveExplorer({ posts, children }: { posts: Post[]; children: ReactNode }) {
   const [mode, setMode] = useState<GroupBy>('category')
   const [selection, setSelection] = useState<string | null>(null)
-  const [paused, setPaused] = useState(false)
   const groups = groupPosts(posts, mode)
   const selected = groups.find(({ label }) => label === selection)
   const angle = 360 / Math.max(groups.length, 1)
@@ -90,6 +92,7 @@ export function ArchiveExplorer({ posts, children }: { posts: Post[]; children: 
   const angleBeforeOpening = useRef<number | null>(null)
   const dismissButton = useRef<HTMLButtonElement>(null)
   const destination = useRef<number | null>(null)
+  const requestTurn = useRef<(() => void) | null>(null)
   const hovering = useRef(false)
   const keyboardFocus = useRef(false)
   const paintId = useId().replace(/[^a-zA-Z0-9_-]/g, '')
@@ -97,6 +100,7 @@ export function ArchiveExplorer({ posts, children }: { posts: Post[]; children: 
   function turnTo(target: number) {
     const delta = ((((target - rotation.current + 540) % 360) + 360) % 360) - 180
     destination.current = rotation.current + delta
+    requestTurn.current?.()
   }
 
   function faceGroup(index: number) {
@@ -128,7 +132,20 @@ export function ArchiveExplorer({ posts, children }: { posts: Post[]; children: 
     let frame = 0
     let last = 0
 
+    let inView = true
+    function schedule() {
+      const auto = !selection && !hovering.current && !keyboardFocus.current && !reduced.matches
+      if (!document.hidden && inView && (auto || destination.current !== null)) {
+        if (!frame) frame = requestAnimationFrame(turn)
+      } else {
+        cancelAnimationFrame(frame)
+        frame = 0
+        last = 0
+      }
+    }
+
     function turn(now: number) {
+      frame = 0
       const dt = last ? Math.min(now - last, 50) : 0
       last = now
       const previous = rotation.current
@@ -140,27 +157,35 @@ export function ArchiveExplorer({ posts, children }: { posts: Post[]; children: 
         } else {
           rotation.current += distance * (1 - Math.exp(-dt / 145))
         }
-      } else if (
-        !selection &&
-        !paused &&
-        !hovering.current &&
-        !keyboardFocus.current &&
-        !reduced.matches
-      ) {
+      } else {
         rotation.current = (previous + dt * 0.006) % 360
       }
       if (rotation.current !== previous) {
         element.style.setProperty('--wheel-angle', rotation.current + 'deg')
       }
-      frame = requestAnimationFrame(turn)
+      schedule()
     }
-    frame = requestAnimationFrame(turn)
-    return () => cancelAnimationFrame(frame)
-  }, [selection, paused, posts.length])
+    const observer = new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting
+      schedule()
+    })
+    observer.observe(element)
+    requestTurn.current = schedule
+    document.addEventListener('visibilitychange', schedule)
+    reduced.addEventListener('change', schedule)
+    schedule()
+    return () => {
+      observer.disconnect()
+      document.removeEventListener('visibilitychange', schedule)
+      reduced.removeEventListener('change', schedule)
+      cancelAnimationFrame(frame)
+      requestTurn.current = null
+    }
+  }, [selection, posts.length])
 
   useEffect(() => {
     const viewport = waterfall.current
-    if (!viewport || paused) return
+    if (!viewport) return
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
     let timer: number
@@ -188,7 +213,7 @@ export function ArchiveExplorer({ posts, children }: { posts: Post[]; children: 
       window.clearInterval(timer)
       reducedMotion.removeEventListener('change', startFlow)
     }
-  }, [selected?.label, mode, paused])
+  }, [selected?.label, mode])
 
   return (
     <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)]">
@@ -218,6 +243,26 @@ export function ArchiveExplorer({ posts, children }: { posts: Post[]; children: 
                 </label>
               ))}
             </div>
+            {groups.length > 1 && (
+              <label className={styles.reducedPicker}>
+                <span className="sr-only">选择归档分组</span>
+                <select
+                  value={selection ?? ''}
+                  onChange={(event) => {
+                    const index = groups.findIndex(({ label }) => label === event.target.value)
+                    if (index >= 0) openGroup(index)
+                    else closeGroup()
+                  }}
+                >
+                  <option value="">选择分组</option>
+                  {groups.map(({ label }) => (
+                    <option key={label} value={label}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
           </fieldset>
         )}
       </div>
@@ -225,7 +270,6 @@ export function ArchiveExplorer({ posts, children }: { posts: Post[]; children: 
       {posts.length > 0 && (
         <section
           className={styles.panel}
-          data-paused={paused}
           data-open={Boolean(selected)}
           aria-label="归档轮盘"
           onKeyDown={(event) => {
@@ -235,37 +279,12 @@ export function ArchiveExplorer({ posts, children }: { posts: Post[]; children: 
             }
           }}
         >
-          <div className={styles.controls}>
-            <button
-              className={styles.motion}
-              type="button"
-              aria-pressed={paused}
-              aria-label="暂停动画"
-              onClick={() => setPaused(!paused)}
-            >
-              <span aria-hidden="true">{paused ? '继续动画' : '暂停动画'}</span>
-            </button>
-            {groups.length > 1 && (
-              <button
-                type="button"
-                onClick={() => {
-                  if (selected) {
-                    openGroup((groups.indexOf(selected) + 1) % groups.length)
-                    return
-                  }
-                  const current = Math.round(-(destination.current ?? rotation.current) / angle)
-                  faceGroup(current + 1)
-                }}
-              >
-                转一格
-              </button>
-            )}
-          </div>
           <div
             className={styles.wheel}
             ref={wheel}
             onPointerLeave={() => {
               hovering.current = false
+              requestTurn.current?.()
             }}
           >
             <svg viewBox="0 0 360 360" className={styles.dial} aria-label="选择一个归档分组">
@@ -322,9 +341,11 @@ export function ArchiveExplorer({ posts, children }: { posts: Post[]; children: 
                         onClick={toggle}
                         onPointerEnter={(event) => {
                           hovering.current = event.pointerType !== 'touch'
+                          requestTurn.current?.()
                         }}
                         onPointerLeave={() => {
                           hovering.current = false
+                          requestTurn.current?.()
                         }}
                         onFocus={(event) => {
                           if (event.currentTarget.matches(':focus-visible')) {
@@ -334,6 +355,7 @@ export function ArchiveExplorer({ posts, children }: { posts: Post[]; children: 
                         }}
                         onBlur={() => {
                           keyboardFocus.current = false
+                          requestTurn.current?.()
                         }}
                         onKeyDown={(event) => {
                           if (event.key === 'Enter' || event.key === ' ') {
@@ -432,11 +454,11 @@ export function ArchiveExplorer({ posts, children }: { posts: Post[]; children: 
                         <a href={`/posts/${post.id}`} className={styles.card}>
                           <time
                             className="text-xs text-secondary"
-                            dateTime={post.data.date.toISOString()}
+                            dateTime={post.date.toISOString()}
                           >
-                            {dateFormat.format(post.data.date)}
+                            {dateFormat.format(post.date)}
                           </time>
-                          <span className={styles.cardTitle}>{post.data.title}</span>
+                          <span className={styles.cardTitle}>{post.title}</span>
                           <i
                             className="iconfont icon-arrow-right text-secondary"
                             aria-hidden="true"

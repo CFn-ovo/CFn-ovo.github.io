@@ -1,0 +1,38 @@
+---
+import { hero } from '@/config.json'
+---
+
+<ul class="mt-[60px] flex flex-wrap items-center justify-center gap-4">
+  {
+    hero.socials.map((social, index) => (
+      <li style={{ animationDelay: `${index * 100}ms` }}>
+        <a
+          class="flex size-9 items-center justify-center rounded-full text-xl text-white transition-transform hover:scale-105"
+          style={{ backgroundColor: social.color }}
+          href={social.url}
+          aria-label={social.name}
+          title={social.name}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <i class:list={['iconfont', social.icon]} aria-hidden="true" />
+        </a>
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  @media (prefers-reduced-motion: no-preference) {
+    li {
+      animation: appear 350ms ease-out backwards;
+    }
+
+    @keyframes appear {
+      from {
+        opacity: 0;
+        transform: translateY(40px);
+      }
+    }
+  }
+</style>

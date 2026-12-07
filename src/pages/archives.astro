@@ -5,18 +5,23 @@ import { getOldestPosts } from '@/utils/content'
 import { TimelineProgress } from '@/components/TimelineProgress'
 import { ArchiveExplorer } from '@/components/ArchiveExplorer'
 
-const oldestPosts = await getOldestPosts()
+const posts = (await getOldestPosts()).map(({ id, data }) => ({
+  id,
+  title: data.title,
+  date: data.date,
+  category: data.category,
+}))
 ---
 
 <PageLayout title="归档">
   <div class="[container-type:inline-size]">
     <div class="max-w-[1100px] mx-auto px-4 py-16">
-      <ArchiveExplorer posts={oldestPosts} client:load>
+      <ArchiveExplorer posts={posts} client:load>
         <header class="space-y-4">
           <h1 class="text-4xl font-bold">
             <Highlight>归档</Highlight>
           </h1>
-          <p>共产出 {oldestPosts.length} 篇文章，再接再厉。</p>
+          <p>共产出 {posts.length} 篇文章，再接再厉。</p>
           <hr class="w-[100px] border-primary" />
           <TimelineProgress client:only="react" pathname={Astro.url.pathname} />
         </header>

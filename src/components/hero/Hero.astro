@@ -1,6 +1,6 @@
 ---
 import { hero } from '@/config.json'
-import { SocialList } from './SocialList'
+import SocialList from './SocialList.astro'
 import Highlight from '@/components/Highlight.astro'
 ---
 
@@ -21,7 +21,7 @@ import Highlight from '@/components/Highlight.astro'
         Hi, I'm <Highlight class="font-bold">{hero.name}</Highlight>👋<br />{hero.bio}
       </h1>
       <div class="text-sm lg:text-base text-gray-500 dark:text-white/60 mt-4">{hero.description}</div>
-      <SocialList className="mt-[60px] flex justify-center" client:load />
+      <SocialList />
     </div>
 
     <!-- 底部格言 + 箭头 -->

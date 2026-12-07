@@ -9,38 +9,6 @@
   margin-inline-end: calc(-1rem - max(0px, (100cqw - 1100px) / 2));
 }
 
-.panel[data-paused='true'] {
-  --motion-state: paused;
-}
-
-.controls {
-  position: absolute;
-  z-index: 1;
-  inset-block-start: 0;
-  inset-inline-start: 0;
-  display: flex;
-  gap: 0.25rem;
-  align-items: center;
-  background: rgb(var(--color-bg-primary) / 0.94);
-  border: 1px solid rgb(var(--color-border-primary));
-  border-radius: 2rem;
-  padding: 0.18rem;
-}
-
-.controls button {
-  padding: 0.35rem 0.65rem;
-  border-radius: 1rem;
-  color: rgb(var(--color-text-secondary));
-  font-size: 0.75rem;
-  cursor: pointer;
-}
-
-.controls button:hover,
-.controls button[aria-pressed='true'] {
-  color: rgb(var(--color-text-primary));
-  background: rgb(var(--color-accent) / 0.12);
-}
-
 .wheel {
   position: relative;
   height: var(--wheel-diameter);
@@ -318,9 +286,19 @@
   }
 }
 
+.reducedPicker {
+  display: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .motion {
-    display: none;
+  .reducedPicker {
+    display: block;
+    margin-top: 0.75rem;
+  }
+  .reducedPicker select {
+    background: rgb(var(--color-bg-secondary));
+    border-radius: 0.6rem;
+    padding: 0.45rem 0.7rem;
   }
 
   .blade,
