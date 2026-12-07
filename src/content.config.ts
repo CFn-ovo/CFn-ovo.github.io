@@ -13,6 +13,7 @@ const postsCollection = defineCollection({
     tags: z.array(z.string()).default([]),
     comments: z.boolean().default(true),
     draft: z.boolean().default(false),
+    hideFromHome: z.boolean().default(false),
     sticky: z.number().default(0),
   }),
 })
@@ -22,7 +23,7 @@ const projectsCollection = defineCollection({
   schema: z.object({
     title: z.string(),
     description: z.string(),
-    image: z.string(),
+    image: z.string().optional(),
     link: z.union([z.string().url(), z.string().startsWith('/')]),
   }),
 })
